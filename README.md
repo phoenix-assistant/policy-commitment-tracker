@@ -1,97 +1,94 @@
 # Policy Commitment Tracker
 
-## One-Line Pitch
-Git diff for AI company promises — track what labs committed to vs. what they actually shipped.
+[![CI](https://github.com/phoenix-assistant/policy-commitment-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/phoenix-assistant/policy-commitment-tracker/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
----
+**Git diff for AI company promises** — Track what labs committed to vs. what they actually shipped.
 
-## Problem
+## Why This Exists
 
-**Who:** AI safety researchers, journalists, regulators, policy analysts, advocacy groups
+AI companies make public commitments that quietly change or go unfulfilled. There's no systematic way to track:
+- When OpenAI's charter was edited
+- How Anthropic's RSP has evolved
+- What Google promised in their AI Principles vs. current practice
 
-**Pain Level:** HIGH — AI labs make public commitments that quietly change or go unfulfilled. No systematic tracking exists.
+This tool provides:
+- 📄 **Document Archive** — Every version of RSPs, charters, terms of service, safety commitments
+- 🔍 **Visual Diff** — Side-by-side comparison showing additions, deletions, changes
+- 🎯 **Commitment Extraction** — NLP to identify specific, falsifiable promises
+- ⏱️ **Accountability Timeline** — "Promise made" → "Promise status" tracker
+- 🔔 **Alert System** — Get notified when documents change
+- 🔌 **Public API** — Structured data for journalists and researchers
 
-**Quantification:**
-- OpenAI's charter has been edited 5+ times without public changelog
-- Anthropic's RSP has had 3 major revisions since launch
-- Google's AI Principles have "evolved" with no diff available
-- Journalists spend weeks reconstructing "what did they promise?" timelines
-- Senate hearings cite outdated/incorrect policy positions
+## Quick Start
 
-**Concrete Examples:**
-- OpenAI: "We will not develop AGI for profit" → Now a capped-profit company
-- Anthropic: RSP commitments on capability thresholds → Thresholds adjusted
-- Google: "AI Principles" exclusions → Quietly resumed defense contracts
-- Meta: "Open source everything" → Llama license restrictions
+### Using Docker (Recommended)
 
-**Current Workarounds:**
-- Wayback Machine (manual, incomplete)
-- Twitter threads from researchers (scattered)
-- Individual journalist investigations (not systematic)
-- Academic papers (months/years delayed)
+```bash
+# Clone the repository
+git clone https://github.com/phoenix-assistant/policy-commitment-tracker.git
+cd policy-commitment-tracker
 
----
+# Start all services
+docker-compose up -d
 
-## Solution
+# Initialize database and seed with companies
+docker-compose exec api python -m scraper.cli init
+docker-compose exec api python -m scraper.cli seed
 
-**What:** Public archive and diff tool for AI policy documents:
-1. **Document Archive:** Every version of RSPs, charters, terms of service, safety commitments
-2. **Visual Diff:** Side-by-side comparison showing additions, deletions, changes
-3. **Commitment Extraction:** NLP to identify specific, falsifiable promises
-4. **Accountability Timeline:** "Promise made" → "Promise status" tracker
-5. **Alert System:** Notify when documents change
+# Import historical data from Wayback Machine (optional, takes time)
+docker-compose exec api python -m scraper.cli wayback --company openai
+docker-compose exec api python -m scraper.cli wayback --company anthropic
 
-**How:**
-1. **Automated Scraping:** Monitor policy pages, capture snapshots
-2. **Version Control:** Git-style history for every document
-3. **NLP Analysis:** Extract commitments, deadlines, quantifiable claims
-4. **Community Annotation:** Researchers flag important changes
-5. **Public API:** Structured data for journalists, researchers
+# Scrape current versions
+docker-compose exec api python -m scraper.cli scrape
+```
 
----
+Visit:
+- **Web UI**: http://localhost:3000
+- **API Docs**: http://localhost:8000/docs
+- **MinIO Console**: http://localhost:9001 (minioadmin/minioadmin)
 
-## Why Now
+### Local Development
 
-1. **Accountability Moment:** Post-OpenAI drama, public demanding transparency
-2. **Regulatory Pressure:** EU AI Act requires documented commitments — diffs become evidence
-3. **Election Year:** AI policy is political, journalists need fast fact-checking
-4. **Researcher Departures:** Whistleblowers citing broken promises — need receipts
-5. **No Tool Exists:** Wayback Machine is manual, no one does AI-specific policy tracking
+```bash
+# Prerequisites: Python 3.11+, Node.js 20+, PostgreSQL, Redis
 
----
+# Clone and setup
+git clone https://github.com/phoenix-assistant/policy-commitment-tracker.git
+cd policy-commitment-tracker
 
-## Market Landscape
+# Create Python virtual environment
+python -m venv venv
+source venv/bin/activate  # or `venv\Scripts\activate` on Windows
 
-**TAM:** $500M (policy research tools, compliance software)
-**SAM:** $50M (AI-specific policy/compliance research)
-**SOM:** $5M (AI accountability niche)
+# Install Python packages
+pip install -e packages/scraper[dev]
+pip install -e packages/nlp[dev]
+pip install -e packages/api[dev]
 
-### Competitors & Gaps
+# Download spaCy model
+python -m spacy download en_core_web_sm
 
-| Competitor | What They Do | Gap |
-|------------|--------------|-----|
-| **Wayback Machine** | General web archiving | Manual, no diff, no analysis |
-| **GovTrack** | Legislative tracking | No corporate policies |
-| **PolicyTracker** | Telecom regulation | Wrong industry |
-| **AI Index (Stanford)** | Annual AI reports | Not real-time, no commitments |
-| **AIID (AI Incident Database)** | Tracks AI harms | Not policy-focused |
-| **Diffchecker** | Generic diff tool | No archiving, no AI focus |
+# Setup environment
+cp .env.example .env
+# Edit .env with your database credentials
 
-**No one** tracks AI company policy documents with versioning and accountability analysis.
+# Initialize database
+python -m scraper.cli init
+python -m scraper.cli seed
 
----
+# Start API server
+cd packages/api
+uvicorn api.main:app --reload
 
-## Competitive Advantages
+# In another terminal, start frontend
+cd packages/web
+npm install
+npm run dev
+```
 
-1. **Historical Archive:** Data collected now is unreplicable later — time-based moat
-2. **Credibility:** Open, transparent methodology builds trust with researchers/journalists
-3. **Network Effects:** Researchers contribute annotations → richer dataset → more researchers
-4. **Citation Lock-in:** Academic papers cite our data → permanent references
-5. **Regulatory Relationships:** Become the source regulators trust → defensible position
-
----
-
-## Technical Architecture
+## Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -111,130 +108,209 @@ Git diff for AI company promises — track what labs committed to vs. what they 
                           │
                           ▼
 ┌─────────────────────────────────────────────────────────────┐
-│              Database (Postgres + Git-like storage)         │
+│              Database (Postgres + S3 storage)               │
 │  Documents ──── Versions ──── Diffs ──── Commitments        │
-│      │             │            │             │              │
-│  Companies ─── Annotations ─── Alerts ─── Users             │
 └─────────────────────────┬───────────────────────────────────┘
                           │
           ┌───────────────┼───────────────┐
           ▼               ▼               ▼
     ┌──────────┐   ┌──────────┐   ┌──────────┐
     │ Public   │   │ API      │   │ Alert    │
-    │ Website  │   │ (REST/   │   │ System   │
-    │ (Next.js)│   │ GraphQL) │   │ (Email)  │
+    │ Website  │   │ (REST)   │   │ System   │
+    │ (Next.js)│   │ (FastAPI)│   │ (Email)  │
     └──────────┘   └──────────┘   └──────────┘
 ```
 
-**Stack:**
-- **Frontend:** Next.js, Monaco Editor for diff views
-- **Backend:** Python (FastAPI), Celery for scheduled scraping
-- **Database:** Postgres with JSONB for document versions
-- **NLP:** spaCy + custom models for commitment extraction
-- **Diff Engine:** Custom semantic diff (not just text diff)
-- **Storage:** S3 for raw HTML snapshots
-- **Infrastructure:** Vercel + Railway
+## Project Structure
+
+```
+policy-commitment-tracker/
+├── packages/
+│   ├── scraper/          # Python: scraping, Wayback import, diff engine
+│   │   └── src/scraper/
+│   │       ├── cli.py        # CLI commands
+│   │       ├── scraper.py    # Document fetching
+│   │       ├── wayback.py    # Wayback Machine import
+│   │       ├── diff.py       # Semantic diff engine
+│   │       ├── models.py     # SQLAlchemy models
+│   │       ├── database.py   # Database operations
+│   │       ├── alerts.py     # Email/webhook alerts
+│   │       ├── storage.py    # S3 storage
+│   │       ├── tasks.py      # Celery background tasks
+│   │       └── sources.py    # Document URL definitions
+│   ├── nlp/              # Python: commitment extraction
+│   │   └── src/nlp/
+│   │       └── extractor.py  # spaCy-based commitment extraction
+│   ├── api/              # Python: FastAPI backend
+│   │   └── src/api/
+│   │       ├── main.py       # FastAPI app
+│   │       └── routes/       # API endpoints
+│   └── web/              # TypeScript: Next.js frontend
+│       └── src/
+│           ├── app/          # Next.js pages
+│           └── components/   # React components
+├── docker-compose.yml    # Full stack deployment
+├── Dockerfile.api        # API container
+├── Dockerfile.web        # Frontend container
+└── .github/workflows/    # CI/CD
+```
+
+## Companies Tracked
+
+| Company | Documents |
+|---------|-----------|
+| OpenAI | Charter, Usage Policy, Terms of Use, Model Spec |
+| Anthropic | RSP, Core Views, Usage Policy, Claude Character |
+| Google DeepMind | AI Principles, Responsible AI Practices |
+| Meta AI | Responsible AI, Llama License |
+| Microsoft | Responsible AI Principles, Azure OpenAI Code of Conduct |
+| xAI | Terms of Service |
+| Mistral AI | Terms of Service |
+| Cohere | Terms of Use, Usage Guidelines |
+| Amazon (Bedrock) | Service Terms, Responsible AI Policy |
+| Apple | ML Research, Privacy |
+
+## API Reference
+
+### Companies
+
+```bash
+# List all companies
+GET /api/v1/companies
+
+# Get company details
+GET /api/v1/companies/{slug}
+
+# Get company documents
+GET /api/v1/companies/{slug}/documents
+```
+
+### Documents
+
+```bash
+# List documents
+GET /api/v1/documents
+
+# Get document with version history
+GET /api/v1/documents/{company_slug}/{document_slug}
+
+# Get specific version
+GET /api/v1/documents/{company_slug}/{document_slug}/versions/{number}
+
+# Get latest version
+GET /api/v1/documents/{company_slug}/{document_slug}/latest
+```
+
+### Diffs
+
+```bash
+# List recent changes
+GET /api/v1/diffs?min_significance=0.5
+
+# Get diff details
+GET /api/v1/diffs/{id}
+
+# Compare two versions
+GET /api/v1/diffs/compare/{company_slug}/{document_slug}?from=1&to=2
+```
+
+### Commitments
+
+```bash
+# List commitments
+GET /api/v1/commitments?company_slug=openai&status=active
+
+# Get commitment stats
+GET /api/v1/commitments/stats
+
+# Update commitment status
+PATCH /api/v1/commitments/{id}/status
+```
+
+### Alerts
+
+```bash
+# Create alert
+POST /api/v1/alerts
+{
+  "email": "user@example.com",
+  "company_slug": "openai",
+  "min_significance": 0.5
+}
+
+# List alerts
+GET /api/v1/alerts
+
+# Delete alert
+DELETE /api/v1/alerts/{id}
+```
+
+## CLI Reference
+
+```bash
+# Initialize database
+python -m scraper.cli init
+
+# Seed companies and documents
+python -m scraper.cli seed
+
+# Scrape all documents
+python -m scraper.cli scrape
+
+# Scrape specific company
+python -m scraper.cli scrape --company openai
+
+# Import Wayback Machine history
+python -m scraper.cli wayback --company anthropic --from-date 20200101
+
+# List tracked sources
+python -m scraper.cli list-sources
+```
+
+## Environment Variables
+
+```bash
+# Database
+PCT_DATABASE_URL=postgresql+asyncpg://user:pass@localhost:5432/policy_tracker
+
+# Redis (for Celery)
+PCT_REDIS_URL=redis://localhost:6379/0
+
+# S3 Storage
+PCT_S3_BUCKET=policy-tracker-snapshots
+PCT_S3_ENDPOINT=http://localhost:9000  # For MinIO
+PCT_AWS_ACCESS_KEY_ID=...
+PCT_AWS_SECRET_ACCESS_KEY=...
+
+# Email Alerts
+PCT_SMTP_HOST=smtp.example.com
+PCT_SMTP_PORT=587
+PCT_SMTP_USER=...
+PCT_SMTP_PASSWORD=...
+PCT_ALERT_FROM_EMAIL=alerts@example.com
+```
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Make your changes
+4. Run tests (`pytest packages/*/tests`)
+5. Run linting (`ruff check packages/*/src`)
+6. Commit (`git commit -m 'Add amazing feature'`)
+7. Push (`git push origin feature/amazing-feature`)
+8. Open a Pull Request
+
+## License
+
+MIT License - see [LICENSE](LICENSE) for details.
+
+## Acknowledgments
+
+- [Internet Archive Wayback Machine](https://archive.org/web/) for historical document access
+- [spaCy](https://spacy.io/) for NLP capabilities
+- [trafilatura](https://trafilatura.readthedocs.io/) for content extraction
 
 ---
 
-## Build Plan
-
-### Phase 1: MVP (Months 1-3)
-- Track 10 companies: OpenAI, Anthropic, Google DeepMind, Meta, Microsoft, xAI, Mistral, Cohere, Amazon, Apple
-- 5 document types: Safety policies, Terms of Service, Charters, RSPs, AI principles
-- Import historical versions from Wayback Machine
-- Basic diff viewer (text-based)
-- Email alerts for changes
-- **Goal:** 500 users, 5 journalist citations
-
-### Phase 2: Expand (Months 4-8)
-- Commitment extraction NLP
-- "Promise tracker" feature (specific claims → status)
-- API access for researchers
-- Community annotations
-- Expand to 50+ companies, 20+ document types
-- **Goal:** 5,000 users, 50 API customers
-
-### Phase 3: Authority (Months 9-18)
-- Semantic diff (understand meaning, not just words)
-- Predictive alerts ("this language usually precedes policy change")
-- Government/regulatory partnerships
-- Academic collaboration (cite in papers)
-- Annual "AI Accountability Report"
-- **Goal:** $500K ARR, testimony at Congressional hearings
-
----
-
-## Risks & Challenges
-
-| Risk | Likelihood | Impact | Mitigation |
-|------|------------|--------|------------|
-| **Companies block scraping** | MEDIUM | MEDIUM | Use Wayback, community submissions, manual backup |
-| **Legal threats (copyright)** | LOW | HIGH | Fair use for research/journalism, get legal counsel |
-| **Low public interest** | MEDIUM | MEDIUM | Time launches to news cycles, partner with journalists |
-| **Accuracy challenges** | MEDIUM | HIGH | Community verification, clear sourcing |
-| **Sustainability** | HIGH | MEDIUM | Foundation funding, public benefit corp structure |
-| **Bigger player copies** | LOW | LOW | They won't — too niche, not profitable enough |
-
----
-
-## Monetization
-
-### Revenue Model
-
-**Core Product: Free** (public good, builds trust)
-
-**Premium Features:**
-- **API Access:** $200-1,000/month for researchers, journalists
-- **Custom Alerts:** $50/month for specific document monitoring
-- **Enterprise Reports:** $5,000-20,000 for custom analysis
-
-**Foundation Funding:**
-- Open Philanthropy, Omidyar Network, Mozilla Foundation
-- Academic grants (NSF, etc.)
-- Journalism grants (Knight Foundation, etc.)
-
-### Path to $1M ARR
-
-| Source | Count | Amount | Revenue |
-|--------|-------|--------|---------|
-| API subscriptions | 100 | $5,000/year | $500,000 |
-| Foundation grants | 5 | $50,000 | $250,000 |
-| Enterprise reports | 20 | $10,000 | $200,000 |
-| Custom alerts (individuals) | 500 | $100/year | $50,000 |
-| **Total** | | | **$1,000,000** |
-
-**Customer Math:**
-- 50+ policy research orgs globally → 2 API customers each = 100
-- AI safety funding is $100M+/year → $250K in grants is 0.25%
-- 20 enterprise reports = 1-2/month at news outlets, think tanks
-
-**Note:** This is a public goods project. Optimize for impact, not pure profit. Hybrid model (free core + premium features + grants) is sustainable.
-
----
-
-## Verdict
-
-### 🟢 BUILD
-
-**Reasoning:**
-
-1. **Urgent need** — OpenAI drama showed public wants accountability receipts
-2. **No competition** — Literally no one does this systematically
-3. **Timing perfect** — Regulatory pressure, election year, journalist demand
-4. **Low technical risk** — Scraping + diff is well-understood
-5. **Data moat compounds** — Archive started today is unreplicable in 2 years
-6. **Impact > profit** — Even if revenue is modest, influence is high
-
-**Key Success Factors:**
-- Launch before next major AI controversy (they happen monthly)
-- Partner with 2-3 prominent journalists for credibility
-- Get cited in one major news story within 6 months
-
-**Why This Over AI Governance Tracker?**
-- More defensible (documents are public, people data is harder)
-- Clearer use case (journalists can use immediately)
-- Lower legal risk (fair use for policy analysis)
-- Faster to MVP (just scrape + diff)
-
-**First Step:** Scrape OpenAI, Anthropic, and Google DeepMind policy pages. Import Wayback history. Build simple diff viewer. Ship in 3 weeks.
+**Built for accountability.** Track promises. Demand receipts.

@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ruff
+        run: pip install ruff
+      - name: Lint scraper
+        run: ruff check packages/scraper/src
+      - name: Lint nlp
+        run: ruff check packages/nlp/src
+      - name: Lint api
+        run: ruff check packages/api/src
+
+  test-python:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          pip install -e packages/scraper[dev]
+          pip install -e packages/nlp[dev]
+          pip install -e packages/api[dev]
+          python -m spacy download en_core_web_sm
+      - name: Run tests
+        env:
+          PCT_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/test_db
+          PCT_REDIS_URL: redis://localhost:6379/0
+        run: |
+          pytest packages/scraper/tests -v
+          pytest packages/nlp/tests -v
+          pytest packages/api/tests -v
+
+  lint-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        working-directory: packages/web
+        run: npm ci
+      - name: Lint
+        working-directory: packages/web
+        run: npm run lint
+
+  build-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        working-directory: packages/web
+        run: npm ci
+      - name: Build
+        working-directory: packages/web
+        run: npm run build
+
+  build-docker:
+    runs-on: ubuntu-latest
+    needs: [lint-python, lint-web, build-web]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -f Dockerfile.api -t policy-tracker-api .
+      - name: Build Web image
+        run: docker build -f Dockerfile.web -t policy-tracker-web .

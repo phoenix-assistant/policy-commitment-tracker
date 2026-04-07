@@ -1,0 +1,27 @@
+[project]
+name = "policy-tracker-nlp"
+version = "0.1.0"
+description = "NLP for extracting commitments from policy documents"
+requires-python = ">=3.11"
+dependencies = [
+    "spacy>=3.7.0",
+    "pydantic>=2.6.0",
+    "structlog>=24.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.3.0",
+]
+models = [
+    "en-core-web-lg @ https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.7.1/en_core_web_lg-3.7.1-py3-none-any.whl",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100

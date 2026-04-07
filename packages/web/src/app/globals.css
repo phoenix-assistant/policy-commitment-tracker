@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foreground-rgb: 0, 0, 0;
+  --background-start-rgb: 250, 250, 250;
+  --background-end-rgb: 255, 255, 255;
+}
+
+body {
+  color: rgb(var(--foreground-rgb));
+  background: linear-gradient(
+      to bottom,
+      transparent,
+      rgb(var(--background-end-rgb))
+    )
+    rgb(var(--background-start-rgb));
+}
+
+/* Diff styling */
+.diff-added {
+  background-color: #d4edda;
+  border-left: 3px solid #28a745;
+}
+
+.diff-removed {
+  background-color: #f8d7da;
+  border-left: 3px solid #dc3545;
+}
+
+.diff-modified {
+  background-color: #fff3cd;
+  border-left: 3px solid #ffc107;
+}

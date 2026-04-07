@@ -1,0 +1,35 @@
+# Python API Dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Python dependencies
+COPY packages/scraper/pyproject.toml packages/scraper/
+COPY packages/nlp/pyproject.toml packages/nlp/
+COPY packages/api/pyproject.toml packages/api/
+
+# Install packages
+RUN pip install --no-cache-dir -e packages/scraper -e packages/nlp -e packages/api
+
+# Copy source code
+COPY packages/scraper/src packages/scraper/src
+COPY packages/nlp/src packages/nlp/src
+COPY packages/api/src packages/api/src
+
+# Download spaCy model
+RUN python -m spacy download en_core_web_sm
+
+# Set Python path
+ENV PYTHONPATH=/app/packages/scraper/src:/app/packages/nlp/src:/app/packages/api/src
+
+# Expose port
+EXPOSE 8000
+
+# Run API server
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
