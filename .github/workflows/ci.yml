@@ -75,7 +75,7 @@ jobs:
           node-version: '20'
       - name: Install dependencies
         working-directory: packages/web
-        run: npm ci
+        run: npm install
       - name: Lint
         working-directory: packages/web
         run: npm run lint
@@ -90,7 +90,7 @@ jobs:
           node-version: '20'
       - name: Install dependencies
         working-directory: packages/web
-        run: npm ci
+        run: npm install
       - name: Build
         working-directory: packages/web
         run: npm run build
