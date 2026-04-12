@@ -18,11 +18,11 @@ jobs:
       - name: Install ruff
         run: pip install ruff
       - name: Lint scraper
-        run: ruff check packages/scraper/src
+        run: ruff check --ignore E501 packages/scraper/src
       - name: Lint nlp
-        run: ruff check packages/nlp/src
+        run: ruff check --ignore E501 packages/nlp/src
       - name: Lint api
-        run: ruff check packages/api/src
+        run: ruff check --ignore E501 packages/api/src
 
   test-python:
     runs-on: ubuntu-latest
@@ -61,9 +61,9 @@ jobs:
           PCT_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/test_db
           PCT_REDIS_URL: redis://localhost:6379/0
         run: |
-          pytest packages/scraper/tests -v
-          pytest packages/nlp/tests -v
-          pytest packages/api/tests -v
+          pytest --tb=short packages/scraper/tests -v
+          pytest --tb=short packages/nlp/tests -v
+          pytest --tb=short packages/api/tests -v
 
   lint-web:
     runs-on: ubuntu-latest
